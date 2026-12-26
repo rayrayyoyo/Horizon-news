@@ -3,7 +3,6 @@
 
   var SCORE_RE = /⭐️\s*(\d+(?:\.\d+)?)\/10/;
   var STORAGE_READ_KEY = 'horizon-read-v1';
-  var STORAGE_CLIP_KEY = 'horizon-clippings-v1';
 
   /* ========================================================================
      1. Curated Taiwan News Plain-Language Glossary (100% +0 RPD offline)
@@ -571,7 +570,7 @@
       } else if (e.key === 'Escape') {
         closeAllPopovers();
         hideGlossaryTip();
-        ['hz-search-modal', 'hz-clippings-modal', 'hz-poster-modal'].forEach(function (id) {
+        ['hz-search-modal', 'hz-poster-modal'].forEach(function (id) {
           var m = document.getElementById(id);
           if (m) m.hidden = true;
         });
@@ -607,7 +606,7 @@
   }
 
   /* ========================================================================
-     6. Read State & Cross-Issue Family Clippings (localStorage)
+     6. Read State (localStorage)
      ======================================================================== */
   function loadReadMap() {
     try {
@@ -629,112 +628,6 @@
     else map[key] = Date.now();
     try { localStorage.setItem(STORAGE_READ_KEY, JSON.stringify(map)); } catch (e) {}
     return !!map[key];
-  }
-
-  function loadClippings() {
-    try {
-      var arr = JSON.parse(localStorage.getItem(STORAGE_CLIP_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return []; }
-  }
-
-  function saveClippings(arr) {
-    try { localStorage.setItem(STORAGE_CLIP_KEY, JSON.stringify(arr.slice(0, 80))); } catch (e) {}
-    syncClippingsBadge();
-  }
-
-  function isClipped(key) {
-    return loadClippings().some(function (c) { return c.key === key; });
-  }
-
-  function toggleClipping(entry) {
-    var list = loadClippings();
-    var idx = list.findIndex(function (c) { return c.key === entry.key; });
-    var saved;
-    if (idx >= 0) {
-      list.splice(idx, 1);
-      saved = false;
-      showToast('已從家庭剪報夾移除');
-    } else {
-      list.unshift(entry);
-      saved = true;
-      showToast('⭐ 已加入家庭剪報夾');
-    }
-    saveClippings(list);
-    return saved;
-  }
-
-  function syncClippingsBadge() {
-    var badge = document.getElementById('clippings-count');
-    if (!badge) return;
-    var count = loadClippings().length;
-    badge.textContent = String(count);
-    badge.hidden = count === 0;
-  }
-
-  function renderClippingsModal() {
-    var listEl = document.getElementById('hz-clippings-list');
-    if (!listEl) return;
-    var list = loadClippings();
-    if (list.length === 0) {
-      listEl.innerHTML = '<p style="color:var(--hz-text-muted);font-size:0.88rem;margin:0.5rem 0;">尚未收藏任何剪報。閱讀簡報時點選卡片底部的「⭐ 收藏」，就能把想留給家人看的新聞集中放在這裡！</p>';
-      return;
-    }
-    listEl.innerHTML = '';
-    list.forEach(function (item) {
-      var row = document.createElement('div');
-      row.className = 'clipping-row';
-      row.innerHTML =
-        '<div class="clipping-top">' +
-          '<span>' + escapeHtml(item.date || '') + ' · ' + escapeHtml(item.category || '') + '</span>' +
-          '<button type="button" class="clipping-remove">移除</button>' +
-        '</div>' +
-        '<a class="clipping-link" href="' + escapeAttr(item.href || '#') + '">' + escapeHtml(item.title || '') + '</a>';
-      row.querySelector('.clipping-remove').addEventListener('click', function () {
-        toggleClipping(item);
-        renderClippingsModal();
-        document.querySelectorAll('[data-clip-key]').forEach(function (btn) {
-          if (btn.getAttribute('data-clip-key') === item.key) btn.classList.remove('active');
-        });
-      });
-      listEl.appendChild(row);
-    });
-  }
-
-  function setupClippingsDrawer() {
-    syncClippingsBadge();
-    var openBtn = document.getElementById('btn-open-clippings');
-    var modal = document.getElementById('hz-clippings-modal');
-    if (openBtn && modal) {
-      openBtn.addEventListener('click', function () {
-        renderClippingsModal();
-        modal.hidden = false;
-      });
-    }
-    var exportBtn = document.getElementById('btn-export-clippings');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', function () {
-        var list = loadClippings();
-        if (!list.length) { showToast('剪報夾目前是空的'); return; }
-        var lines = ['⭐ Horizon 家庭精選剪報收藏', ''];
-        list.forEach(function (item, idx) {
-          var fullLink = item.href && item.href.indexOf('http') === 0 ? item.href : (window.location.origin + (item.href || ''));
-          lines.push((idx + 1) + '. 【' + (item.category || '新聞') + '】' + item.title);
-          lines.push('   👉 ' + fullLink);
-        });
-        copyText(lines.join('\n'), '已複製剪報清單，可直接貼給家人！');
-      });
-    }
-    var clearBtn = document.getElementById('btn-clear-clippings');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', function () {
-        if (!loadClippings().length) return;
-        saveClippings([]);
-        renderClippingsModal();
-        document.querySelectorAll('[data-clip-key]').forEach(function (b) { b.classList.remove('active'); });
-        showToast('已清空所有收藏剪報');
-      });
-    }
   }
 
   /* ========================================================================
@@ -2047,7 +1940,6 @@
         }
 
         var readKey = postDate + ':' + anchorId;
-        var clipKey = postDate + ':' + anchorId;
         var shareUrl = window.location.origin + window.location.pathname + '#' + anchorId;
         var itemIdx = allArticleRecords.length;
 
@@ -2131,21 +2023,6 @@
           });
         });
         leftBtns.appendChild(posterBtn);
-
-        // Bookmark / Clipping button
-        var clipBtn = document.createElement('button');
-        clipBtn.type = 'button';
-        clipBtn.className = 'card-act-btn' + (isClipped(clipKey) ? ' active' : '');
-        clipBtn.setAttribute('data-clip-key', clipKey);
-        clipBtn.textContent = '⭐ 收藏';
-        clipBtn.addEventListener('click', function () {
-          var saved = toggleClipping({
-            key: clipKey, date: postDate, category: c.name,
-            title: plainTitle, href: window.location.pathname + '#' + anchorId
-          });
-          clipBtn.classList.toggle('active', saved);
-        });
-        leftBtns.appendChild(clipBtn);
 
         // Read checkmark button
         var readBtn = document.createElement('button');
@@ -2293,68 +2170,6 @@
       }
     } catch (e) {}
     applyFilter(initCat, false);
-
-    // Append Family Dinner Table Talk Corner
-    if (allArticleRecords.length >= 3) {
-      renderFamilyCorner(main, allArticleRecords, postDate);
-    }
-  }
-
-  function renderFamilyCorner(main, records, postDate) {
-    // Pick up to 3 family-friendly conversation topics (prioritize non-dev, high-score, livelihood/policy/finance)
-    var ranked = records.slice().sort(function (a, b) {
-      var wa = (a.score || 7) + (a.catTheme === 'dev' ? -2 : 0) + (a.lifeBadges.length * 0.4);
-      var wb = (b.score || 7) + (b.catTheme === 'dev' ? -2 : 0) + (b.lifeBadges.length * 0.4);
-      return wb - wa;
-    });
-    var dinnerPicks = ranked.slice(0, 3);
-
-    var promptTemplates = [
-      function (r) { return '「' + r.title.slice(0, 26) + (r.title.length > 26 ? '…' : '') + '」——你覺得這件事對我們家最近的生活或荷包會有什麼實際影響？'; },
-      function (r) { return '今天最受關注的【' + r.category + '】焦點：「' + r.title.slice(0, 24) + (r.title.length > 24 ? '…' : '') + '」，如果是你會怎麼看？'; },
-      function (r) { return '飯後小討論：看到「' + r.title.slice(0, 24) + (r.title.length > 24 ? '…' : '') + '」，我們家需要提前做什麼準備或注意嗎？'; }
-    ];
-
-    var corner = document.createElement('section');
-    corner.className = 'family-corner';
-    corner.setAttribute('aria-label', '今晚家庭餐桌話題');
-
-    var dinnerCard = document.createElement('div');
-    dinnerCard.className = 'corner-card';
-    dinnerCard.innerHTML =
-      '<div class="corner-head-row">' +
-        '<div>' +
-          '<span class="corner-kicker">DINNER TABLE TALK · 零額度自動策展</span>' +
-          '<h2 class="corner-title">🍽️ 今晚晚餐聊什麼？</h2>' +
-          '<p class="corner-sub">從今日最貼近生活的焦點中挑出 3 個餐桌破冰話題，飯桌上一起交流看法。</p>' +
-        '</div>' +
-        '<button type="button" id="btn-copy-dinner" class="editorial-btn">💬 複製今晚話題貼到家族群組</button>' +
-      '</div>' +
-      '<div class="dinner-list">' +
-        dinnerPicks.map(function (r, idx) {
-          return (
-            '<div class="dinner-item">' +
-              '<p class="dinner-prompt">' + (idx + 1) + '. ' + escapeHtml(promptTemplates[idx](r)) + '</p>' +
-              '<p class="dinner-ref"><a href="#' + escapeAttr(r.id) + '">回看原報導（' + escapeHtml(r.category) + '）↑</a></p>' +
-            '</div>'
-          );
-        }).join('') +
-      '</div>';
-
-    corner.appendChild(dinnerCard);
-    main.appendChild(corner);
-
-    var copyDinnerBtn = dinnerCard.querySelector('#btn-copy-dinner');
-    if (copyDinnerBtn) {
-      copyDinnerBtn.addEventListener('click', function () {
-        var lines = ['🍽️ 今晚家庭餐桌聊什麼？（' + (postDate || '今日') + '）', ''];
-        dinnerPicks.forEach(function (r, idx) {
-          lines.push((idx + 1) + '. ' + promptTemplates[idx](r));
-        });
-        lines.push('', '📰 今日簡報：' + window.location.href.split('#')[0]);
-        copyText(lines.join('\n'), '已複製今晚晚餐話題，快丟進家族群組吧！');
-      });
-    }
   }
 
   function escapeHtml(s) {
@@ -2375,7 +2190,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     setupMastheadPulse();
     setupToolbarMenus();
-    setupClippingsDrawer();
     setupPosterModal();
     setupRadioControls();
     setupGlossaryEvents();
