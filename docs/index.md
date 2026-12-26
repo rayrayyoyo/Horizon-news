@@ -12,14 +12,22 @@ title: 每日新聞簡報
 <div class="home-page">
   {% if latest_post %}
   <section class="home-hero-card">
+    <div class="home-hero-accent" aria-hidden="true"></div>
     <div class="home-hero-meta">
       <span class="home-badge">最新一期 · {{ latest_post.date | date: "%Y-%m-%d" }}</span>
       <span class="home-update-note">每天清晨 06:15 自動精選</span>
     </div>
     <h1 class="home-hero-title">今天值得關注的五大主題</h1>
-    <p class="home-hero-desc">點選下方任一主題即可直接展開今日精選摘要，手機瀏覽也支援右上角切換「長輩大字」與「深色模式」。</p>
+    <p class="home-hero-desc">AI 每日整理重點摘要、事件背景與生活影響，點下方按鈕即可直接閱讀，支援右上角切換「大字體」與「深淺色」。</p>
+
+    <div class="home-primary-cta-row">
+      <a class="home-primary-cta" href="{{ latest_post.url | relative_url }}?cat=all">
+        開始閱讀今日簡報（{{ latest_post.date | date: "%m/%d" }}） →
+      </a>
+    </div>
+
+    <div class="home-cat-label">或直接切換單一主題：</div>
     <div class="home-cat-shortcuts">
-      <a class="cat-pill active" href="{{ latest_post.url | relative_url }}?cat=all">📰 全部焦點</a>
       <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E5%8F%B0%E7%81%A3%E8%88%87%E5%9C%8B%E9%9A%9B%E7%84%A6%E9%BB%9E">🌏 台灣與國際焦點</a>
       <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E5%8F%B0%E7%81%A3%E6%94%BF%E6%B2%BB%E8%88%87%E5%85%A9%E5%B2%B8%E5%A4%96%E4%BA%A4">🏛️ 台灣政治與兩岸外交</a>
       <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=AI%20%E8%88%87%E7%A7%91%E6%8A%80%E6%96%B0%E7%9F%A5">🤖 AI 與科技新知</a>
@@ -47,10 +55,16 @@ title: 每日新聞簡報
       {% for post in tw_posts limit:30 %}
         <li>
           <a class="digest-card" href="{{ post.url | relative_url }}">
-            <span class="digest-date">{{ post.date | date: "%Y-%m-%d" }}</span>
-            <span class="digest-title">{{ post.title }}</span>
+            <span class="digest-date-box">
+              <span class="digest-date-md">{{ post.date | date: "%m/%d" }}</span>
+              <span class="digest-date-yr">{{ post.date | date: "%Y" }}</span>
+            </span>
+            <span class="digest-info">
+              <span class="digest-title">{{ post.date | date: "%Y 年 %m 月 %d 日" }} 每日新聞簡報</span>
+              <span class="digest-sub">繁體中文精選摘要 · 支援分類篩選</span>
+            </span>
             {% if forloop.first %}
-              <span class="latest-badge">最新</span>
+              <span class="latest-badge">最新一期</span>
             {% else %}
               <span class="digest-arrow" aria-hidden="true">→</span>
             {% endif %}
