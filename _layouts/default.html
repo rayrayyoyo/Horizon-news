@@ -1,5 +1,18 @@
+{% assign all_tw_posts = site.posts | where: "lang", "zh-TW" %}
+{% if all_tw_posts.size == 0 %}
+  {% assign all_tw_posts = site.posts %}
+{% endif %}
+{% assign total_issues = all_tw_posts.size %}
+{% assign current_issue_num = total_issues %}
+{% if page.date %}
+  {% for p in all_tw_posts %}
+    {% if p.url == page.url %}
+      {% assign current_issue_num = total_issues | minus: forloop.index0 %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="paper" data-font="md" data-density="magazine" data-persona="family">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,36 +21,147 @@
   <script>
     (function () {
       try {
-        var savedTheme = localStorage.getItem('horizon-theme');
-        if (savedTheme === 'dark' || savedTheme === 'light') {
-          document.documentElement.setAttribute('data-theme', savedTheme);
+        var root = document.documentElement;
+        var params = new URLSearchParams(window.location.search);
+        var urlPersona = params.get('persona');
+        var persona = urlPersona || localStorage.getItem('horizon-persona') || 'family';
+        var presets = {
+          elder:    { theme: 'sepia', font: 'xl', density: 'magazine' },
+          commuter: { theme: 'paper', font: 'md', density: 'espresso' },
+          geek:     { theme: 'dark',  font: 'md', density: 'magazine' },
+          family:   { theme: 'paper', font: 'md', density: 'magazine' }
+        };
+        if (urlPersona && presets[urlPersona]) {
+          localStorage.setItem('horizon-persona', urlPersona);
+          localStorage.setItem('horizon-theme', presets[urlPersona].theme);
+          localStorage.setItem('horizon-font', presets[urlPersona].font);
+          localStorage.setItem('horizon-density', presets[urlPersona].density);
         }
-        var savedFont = localStorage.getItem('horizon-font');
-        if (savedFont === 'large') {
-          document.documentElement.setAttribute('data-font', 'large');
-        }
+        var theme = localStorage.getItem('horizon-theme') || 'paper';
+        if (theme === 'light') theme = 'paper';
+        if (['paper', 'sepia', 'dark'].indexOf(theme) === -1) theme = 'paper';
+        var font = localStorage.getItem('horizon-font') || 'md';
+        if (font === 'normal') font = 'md';
+        if (font === 'large') font = 'lg';
+        if (['sm', 'md', 'lg', 'xl'].indexOf(font) === -1) font = 'md';
+        var density = localStorage.getItem('horizon-density') || 'magazine';
+        if (['magazine', 'espresso'].indexOf(density) === -1) density = 'magazine';
+        if (['family', 'elder', 'commuter', 'geek'].indexOf(persona) === -1) persona = 'family';
+
+        root.setAttribute('data-theme', theme);
+        root.setAttribute('data-font', font);
+        root.setAttribute('data-density', density);
+        root.setAttribute('data-persona', persona);
       } catch (e) {}
     })();
   </script>
   {% include head-custom.html %}
 </head>
-<body class="{% if page.date %}is-post{% else %}is-home{% endif %}">
-  <header class="site-header">
-    <div class="hz-container header-inner">
-      <a class="site-brand" href="{{ '/' | relative_url }}">
-        <span class="brand-mark" aria-hidden="true">H</span>
-        <span class="brand-text">
-          <span class="brand-title">{{ site.title | default: "每日新聞簡報" }}</span>
-          <span class="brand-sub">Horizon Family Briefing</span>
-        </span>
-      </a>
-      <div class="header-controls">
-        <button type="button" id="btn-font-toggle" class="header-btn" aria-label="切換標準或大字體" aria-pressed="false">
-          <span class="btn-label">A+ 大字</span>
-        </button>
-        <button type="button" id="btn-theme-toggle" class="header-btn header-btn-icon" aria-label="切換淺色與深色模式">
-          <span class="theme-icon" aria-hidden="true">🌙</span>
-        </button>
+<body class="{% if page.date %}is-post{% else %}is-home{% endif %}" data-issue-num="{{ current_issue_num }}" data-post-date="{% if page.date %}{{ page.date | date: '%Y-%m-%d' }}{% endif %}">
+  <header class="site-masthead">
+    <div class="masthead-pulse">
+      <div class="hz-container pulse-inner">
+        <div class="pulse-left">
+          <span class="pulse-issue">NO. {% if current_issue_num < 10 %}00{% elsif current_issue_num < 100 %}0{% endif %}{{ current_issue_num }}</span>
+          <span class="pulse-sep" aria-hidden="true">·</span>
+          <span id="hz-date-display" class="pulse-date">每日清晨 06:15 發刊</span>
+          <span class="pulse-sep pulse-lunar-sep" aria-hidden="true">·</span>
+          <span id="hz-lunar-display" class="pulse-lunar"></span>
+          <span class="pulse-sep pulse-greet-sep" aria-hidden="true">·</span>
+          <span id="hz-greeting-display" class="pulse-greeting"></span>
+        </div>
+        <div class="pulse-links" aria-label="生活快速參考">
+          <a href="https://www.cwa.gov.tw/" target="_blank" rel="noopener noreferrer">氣象署 ↗</a>
+          <a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener noreferrer">台銀匯率 ↗</a>
+          <a href="https://www.twse.com.tw/" target="_blank" rel="noopener noreferrer">台股 ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="masthead-main">
+      <div class="hz-container masthead-inner">
+        <a class="masthead-brand" href="{{ '/' | relative_url }}">
+          <span class="brand-stamp" aria-hidden="true">H</span>
+          <span class="brand-lockup">
+            <span class="brand-title">{{ site.title | default: "每日新聞簡報" }}</span>
+            <span class="brand-en">HORIZON FAMILY DAILY</span>
+          </span>
+        </a>
+
+        <div class="masthead-tools">
+          <button type="button" id="btn-open-search" class="tool-btn" aria-label="跨期搜尋新聞" title="搜尋全部期數 (⌘K)">
+            <span class="tool-ico" aria-hidden="true">🔍</span>
+            <span class="tool-txt tool-txt-md">搜尋</span>
+            <kbd class="tool-kbd">⌘K</kbd>
+          </button>
+
+          <div class="tool-menu-wrap">
+            <button type="button" id="btn-persona-menu" class="tool-btn" aria-expanded="false" aria-haspopup="true" title="切換家庭成員視角">
+              <span class="tool-ico" id="persona-active-ico" aria-hidden="true">🏡</span>
+              <span class="tool-txt" id="persona-active-label">家庭全覽</span>
+            </button>
+            <div class="tool-popover" id="popover-persona" hidden>
+              <div class="popover-head">選擇閱讀視角（免登入）</div>
+              <button type="button" class="persona-option" data-set-persona="family">
+                <span class="po-ico">🏡</span>
+                <span class="po-body"><strong>家庭全覽</strong><small>象牙紙色・標準字・全五版</small></span>
+              </button>
+              <button type="button" class="persona-option" data-set-persona="elder">
+                <span class="po-ico">👴</span>
+                <span class="po-body"><strong>爸媽長輩版</strong><small>暖黃護眼・特大字單欄・慢速語音・隱藏開源版</small></span>
+              </button>
+              <button type="button" class="persona-option" data-set-persona="commuter">
+                <span class="po-ico">💼</span>
+                <span class="po-body"><strong>通勤速讀版</strong><small>30 秒極速掃描・快速掌握核心結論</small></span>
+              </button>
+              <button type="button" class="persona-option" data-set-persona="geek">
+                <span class="po-ico">👩‍💻</span>
+                <span class="po-body"><strong>工程師極客版</strong><small>午夜炭紙・AI 與開源版置頂</small></span>
+              </button>
+              <div class="popover-foot">
+                <button type="button" id="btn-copy-elder-link" class="popover-link-btn">🔗 複製「爸媽專屬網址」傳給長輩</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-open-clippings" class="tool-btn" aria-label="開啟家庭剪報夾" title="已收藏的剪報">
+            <span class="tool-ico" aria-hidden="true">⭐</span>
+            <span class="tool-txt tool-txt-md">剪報</span>
+            <span class="tool-badge" id="clippings-count" hidden>0</span>
+          </button>
+
+          <div class="tool-menu-wrap">
+            <button type="button" id="btn-reading-prefs" class="tool-btn" aria-expanded="false" aria-haspopup="true" title="字體大小與紙張色調">
+              <span class="tool-serif-ico" aria-hidden="true">Aa</span>
+            </button>
+            <div class="tool-popover tool-popover-prefs" id="popover-prefs" hidden>
+              <div class="prefs-group">
+                <div class="popover-head">字體大小</div>
+                <div class="prefs-seg">
+                  <button type="button" data-set-font="sm">小</button>
+                  <button type="button" data-set-font="md">標準</button>
+                  <button type="button" data-set-font="lg">大字</button>
+                  <button type="button" data-set-font="xl">特大</button>
+                </div>
+              </div>
+              <div class="prefs-group">
+                <div class="popover-head">紙張色調</div>
+                <div class="prefs-seg prefs-seg-themes">
+                  <button type="button" data-set-theme="paper"><span class="swatch swatch-paper"></span>象牙紙</button>
+                  <button type="button" data-set-theme="sepia"><span class="swatch swatch-sepia"></span>護眼黃</button>
+                  <button type="button" data-set-theme="dark"><span class="swatch swatch-dark"></span>午夜黑</button>
+                </div>
+              </div>
+              <div class="prefs-group">
+                <div class="popover-head">閱讀密度</div>
+                <div class="prefs-seg">
+                  <button type="button" data-set-density="magazine">📖 深度雜誌</button>
+                  <button type="button" data-set-density="espresso">⚡ 30 秒速讀</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -45,12 +169,32 @@
 
   <main class="hz-container main-content" id="content">
     {% if page.date %}
-    <div class="post-header">
-      <div class="post-header-top">
-        <a class="back-home-link" href="{{ '/' | relative_url }}">← 回到簡報目錄</a>
-        <span class="post-date-pill">{{ page.date | date: "%Y-%m-%d" }}</span>
+    <div class="post-masthead">
+      <div class="post-masthead-top">
+        <a class="back-home-link" href="{{ '/' | relative_url }}">← 回到今日頭版</a>
+        <div class="post-edition-meta">
+          <span class="edition-badge">第 {{ current_issue_num }} 期</span>
+          <time class="edition-date" datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y 年 %m 月 %d 日" }}</time>
+        </div>
       </div>
       <h1 class="post-title">{{ page.title }}</h1>
+      <div class="post-toolbar" id="post-toolbar">
+        <div class="post-toolbar-left">
+          <button type="button" id="btn-radio-start" class="editorial-btn editorial-btn-primary">
+            <span aria-hidden="true">🎧</span> 聽今日早報
+          </button>
+          <div class="density-switch" role="group" aria-label="閱讀模式切換">
+            <button type="button" data-set-density="magazine" class="density-btn">深度雜誌</button>
+            <button type="button" data-set-density="espresso" class="density-btn">30 秒速讀</button>
+          </div>
+        </div>
+        <div class="post-toolbar-right">
+          <span class="read-meter" id="read-meter" hidden>
+            <span class="read-meter-text" id="read-meter-text">已讀 0 / 0</span>
+            <span class="read-meter-bar"><span class="read-meter-fill" id="read-meter-fill"></span></span>
+          </span>
+        </div>
+      </div>
     </div>
     {% endif %}
 
@@ -59,9 +203,99 @@
 
   <footer class="site-footer">
     <div class="hz-container footer-inner">
-      <span>每日新聞簡報 · 每天台灣時間 06:15 自動精選更新</span>
-      <a class="footer-rss" href="{{ '/feed-zh.xml' | relative_url }}">RSS 訂閱 ↗</a>
+      <div class="footer-brand">
+        <strong>每日新聞簡報 · HORIZON FAMILY DAILY</strong>
+        <span>每天台灣時間 06:15 自動精選 · 純靜態無廣告零追蹤</span>
+      </div>
+      <div class="footer-actions">
+        <a class="footer-link" href="{{ '/' | relative_url }}">回到頭版</a>
+        <a class="footer-link" href="{{ '/feed-zh.xml' | relative_url }}">RSS 訂閱 ↗</a>
+      </div>
     </div>
   </footer>
+
+  <!-- Toast notification -->
+  <div id="hz-toast" class="hz-toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Floating Morning Radio Player -->
+  <div id="hz-radio-player" class="radio-player" hidden aria-label="晨間語音早報播放器">
+    <div class="hz-container radio-inner">
+      <div class="radio-controls">
+        <button type="button" id="radio-prev" class="radio-btn" aria-label="上一則" title="上一則">⏮</button>
+        <button type="button" id="radio-play-pause" class="radio-btn radio-btn-main" aria-label="播放或暫停">⏸</button>
+        <button type="button" id="radio-next" class="radio-btn" aria-label="下一則" title="下一則">⏭</button>
+      </div>
+      <div class="radio-info">
+        <div class="radio-kicker"><span class="radio-dot"></span><span id="radio-status">晨間早報播報中</span> · <span id="radio-counter">1 / 1</span></div>
+        <div class="radio-title" id="radio-title">準備播報...</div>
+      </div>
+      <div class="radio-right">
+        <button type="button" id="radio-rate" class="radio-rate-btn" title="切換語音倍速">1.0x</button>
+        <button type="button" id="radio-close" class="radio-close-btn" aria-label="關閉播放器" title="關閉播放器">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & 30-Day Timeline Modal -->
+  <div id="hz-search-modal" class="hz-modal" hidden role="dialog" aria-modal="true" aria-label="站內跨期搜尋與話題時間軸">
+    <div class="hz-modal-backdrop" data-close-modal="hz-search-modal"></div>
+    <div class="hz-modal-panel hz-modal-lg">
+      <div class="modal-head">
+        <h2 id="search-modal-title">跨期新聞搜尋</h2>
+        <button type="button" class="modal-close" data-close-modal="hz-search-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="search-input-wrap">
+        <span class="search-input-ico" aria-hidden="true">🔍</span>
+        <input type="search" id="hz-search-input" placeholder="輸入關鍵字或標籤（例如：台積電、健保、立法院、AI）…" autocomplete="off">
+        <button type="button" id="hz-search-clear" class="search-clear-btn" hidden>清除</button>
+      </div>
+      <div id="hz-search-status" class="search-status"></div>
+      <div id="hz-search-results" class="search-results"></div>
+    </div>
+  </div>
+
+  <!-- Clippings Drawer Modal -->
+  <div id="hz-clippings-modal" class="hz-modal" hidden role="dialog" aria-modal="true" aria-label="家庭剪報收藏夾">
+    <div class="hz-modal-backdrop" data-close-modal="hz-clippings-modal"></div>
+    <div class="hz-modal-panel">
+      <div class="modal-head">
+        <h2>⭐ 家庭剪報收藏夾</h2>
+        <button type="button" class="modal-close" data-close-modal="hz-clippings-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="clippings-actions">
+        <button type="button" id="btn-export-clippings" class="editorial-btn">💬 複製剪報清單給家人</button>
+        <button type="button" id="btn-clear-clippings" class="editorial-btn editorial-btn-ghost">清空全部</button>
+      </div>
+      <div id="hz-clippings-list" class="clippings-list"></div>
+    </div>
+  </div>
+
+  <!-- Editorial PNG Share Card Modal -->
+  <div id="hz-poster-modal" class="hz-modal" hidden role="dialog" aria-modal="true" aria-label="精品早報分享圖卡">
+    <div class="hz-modal-backdrop" data-close-modal="hz-poster-modal"></div>
+    <div class="hz-modal-panel hz-modal-poster">
+      <div class="modal-head">
+        <h2>🖼️ 精品早報分享圖卡</h2>
+        <button type="button" class="modal-close" data-close-modal="hz-poster-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="poster-stage">
+        <canvas id="hz-poster-canvas" width="1080" height="1350"></canvas>
+      </div>
+      <div class="poster-actions">
+        <button type="button" id="btn-poster-download" class="editorial-btn editorial-btn-primary">⬇️ 下載圖卡 (PNG)</button>
+        <button type="button" id="btn-poster-share" class="editorial-btn" hidden>📤 直接分享到 LINE</button>
+        <button type="button" id="btn-poster-copy-text" class="editorial-btn">💬 複製 LINE 文字摘要</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plain-language Glossary Popover -->
+  <div id="hz-glossary-tip" class="glossary-tip" hidden role="tooltip">
+    <div class="glossary-tip-head">
+      <strong id="glossary-tip-term"></strong>
+      <button type="button" id="glossary-tip-close" aria-label="關閉小字典">✕</button>
+    </div>
+    <p id="glossary-tip-def"></p>
+  </div>
 </body>
 </html>
