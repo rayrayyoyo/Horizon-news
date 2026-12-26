@@ -648,6 +648,7 @@ class ChainedAIClient(AIClient):
         self.configs = configs
         self._client_factory = client_factory or _create_single_client
         self._client_cache: Dict[int, AIClient] = {}
+        self._exhausted_indices: set[int] = set()
         # Allow tests to inject pre-built clients directly
         if clients is not None:
             for idx, client in enumerate(clients):
@@ -666,7 +667,12 @@ class ChainedAIClient(AIClient):
         max_tokens: Optional[int] = None,
     ) -> str:
         last_error: Optional[Exception] = None
-        for i in range(len(self.configs)):
+        indices = [
+            i for i in range(len(self.configs))
+            if i not in self._exhausted_indices
+        ] or list(range(len(self.configs)))
+
+        for pos, i in enumerate(indices):
             try:
                 client = self._get_client(i)
                 result = await client.complete(system, user, temperature, max_tokens)
@@ -677,12 +683,50 @@ class ChainedAIClient(AIClient):
                 if not self._should_fallback(exc):
                     raise
                 last_error = exc
-                if i < len(self.configs) - 1:
-                    logger.warning(
-                        "Provider %s failed (%s), falling back to %s...",
-                        self.configs[i].provider.value, exc, self.configs[i + 1].provider.value,
-                    )
+                if pos < len(indices) - 1:
+                    next_cfg = self.configs[indices[pos + 1]]
+                    if self._is_persistent_fallback_error(exc):
+                        self._exhausted_indices.add(i)
+                        logger.warning(
+                            "Provider %s (%s) quota/auth exhausted (%s); "
+                            "switching to %s (%s) for remaining requests.",
+                            self.configs[i].provider.value,
+                            self.configs[i].model,
+                            exc,
+                            next_cfg.provider.value,
+                            next_cfg.model,
+                        )
+                    else:
+                        logger.warning(
+                            "Provider %s (%s) failed (%s), falling back to %s (%s)...",
+                            self.configs[i].provider.value,
+                            self.configs[i].model,
+                            exc,
+                            next_cfg.provider.value,
+                            next_cfg.model,
+                        )
         raise RuntimeError(f"All providers failed. Last error: {last_error}")
+
+    @staticmethod
+    def _is_persistent_fallback_error(exc: Exception) -> bool:
+        """Return True for quota, billing, or auth errors unlikely to recover within one run."""
+        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        if isinstance(status, int) and 100 <= status <= 599:
+            return status in {401, 402, 403, 429}
+        msg = str(exc).lower()
+        return any(
+            marker in msg
+            for marker in (
+                "401",
+                "402",
+                "403",
+                "429",
+                "quota",
+                "resource_exhausted",
+                "rate limit",
+                "exceeded",
+            )
+        )
 
     @staticmethod
     def _should_fallback(exc: Exception) -> bool:

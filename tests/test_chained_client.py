@@ -429,3 +429,42 @@ def test_pipeline_preserves_batch_settings_with_provider_chain(tmp_path, monkeyp
     assert peak == {"analysis": 3, "enrichment": 2}
     assert delays == [1.25] * 4
     assert enriched.succeeded_count == 5
+
+
+def test_sticky_fallback_skips_quota_exhausted_primary(caplog):
+    """After a 429/quota error, subsequent calls skip the primary and avoid repeated warnings."""
+    primary = _DummyClient(exc=Exception("429 RESOURCE_EXHAUSTED: quota exceeded"))
+    backup = _DummyClient(result="fallback ok")
+    configs = [
+        _make_config(AIProvider.GEMINI, model="gemini-3.6-flash"),
+        _make_config(AIProvider.GEMINI, model="gemini-3.5-flash-lite"),
+    ]
+    chained = ChainedAIClient(configs, clients=[primary, backup])
+
+    with caplog.at_level("WARNING", logger="src.ai.client"):
+        assert asyncio.run(chained.complete("sys", "usr1")) == "fallback ok"
+        assert asyncio.run(chained.complete("sys", "usr2")) == "fallback ok"
+        assert asyncio.run(chained.complete("sys", "usr3")) == "fallback ok"
+
+    assert len(primary.calls) == 1
+    assert len(backup.calls) == 3
+    assert len(caplog.records) == 1
+    assert "switching to gemini (gemini-3.5-flash-lite)" in caplog.records[0].message
+
+
+def test_transient_error_does_not_permanently_skip_primary():
+    """A 503 server error falls back once but still retries the primary on the next call."""
+    primary = _DummyClient(exc=Exception("503 service unavailable"))
+    backup = _DummyClient(result="fallback ok")
+    configs = [
+        _make_config(AIProvider.GEMINI, model="gemini-3.6-flash"),
+        _make_config(AIProvider.GEMINI, model="gemini-3.5-flash-lite"),
+    ]
+    chained = ChainedAIClient(configs, clients=[primary, backup])
+
+    assert asyncio.run(chained.complete("sys", "usr1")) == "fallback ok"
+    primary.exc = None
+    primary.result = "primary recovered"
+    assert asyncio.run(chained.complete("sys", "usr2")) == "primary recovered"
+    assert len(primary.calls) == 2
+    assert len(backup.calls) == 1

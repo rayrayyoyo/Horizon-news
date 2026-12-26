@@ -1,42 +1,13 @@
 (function () {
   'use strict';
 
-  /** Replace ⭐️ N/10 with a colored badge in h2, h3, and li elements */
-  function processScoreBadges() {
-    var scoreRe = /⭐️\s*(\d+(?:\.\d+)?)\/10/;
-    var targets = document.querySelectorAll('.main-content h2, .main-content h3, .main-content li');
-    targets.forEach(function (el) {
-      var m = el.innerHTML.match(scoreRe);
-      if (!m) return;
-      var score = parseFloat(m[1]);
-      var tier;
-      if (score >= 9) tier = 'high';
-      else if (score >= 7) tier = 'good';
-      else if (score >= 5) tier = 'mid';
-      else tier = 'low';
-      el.innerHTML = el.innerHTML.replace(
-        scoreRe,
-        '<span class="score-badge" data-tier="' + tier + '">' + m[1] + '</span>'
-      );
-    });
-  }
+  var SCORE_RE = /⭐️\s*(\d+(?:\.\d+)?)\/10/;
 
-  /** Add semantic classes to tag lines and source lines */
-  function markSemanticElements() {
-    var paragraphs = document.querySelectorAll('.main-content p');
-    paragraphs.forEach(function (p) {
-      var text = p.textContent.trim();
-
-      if (/^(Tags|標籤|标签|الوسوم)\s*:/.test(text)) {
-        p.classList.add('tag-line');
-        return;
-      }
-
-      if (/^(rss|reddit|github|hackernews|hn|telegram|google_news|gdelt|twitter|openbb)\s*·/i.test(text)) {
-        p.classList.add('source-line');
-        return;
-      }
-    });
+  function scoreTier(score) {
+    if (score >= 9) return 'high';
+    if (score >= 7) return 'good';
+    if (score >= 5) return 'mid';
+    return 'low';
   }
 
   function categoryIcon(name) {
@@ -48,12 +19,268 @@
     return '📰';
   }
 
-  /** Build interactive category filter tabs on daily briefing pages */
-  function setupCategoryFilter() {
-    var main = document.querySelector('.main-content');
-    if (!main || document.querySelector('.home-intro')) return;
+  function categoryThemeKey(name) {
+    if (/政治|兩岸|外交|國會|立院|Politics/i.test(name)) return 'politics';
+    if (/台灣|臺灣|國際|焦點|Taiwan|World/i.test(name)) return 'tw';
+    if (/AI|科技|Tech/i.test(name)) return 'tech';
+    if (/財經|投資|金融|Finance/i.test(name)) return 'finance';
+    if (/開發|開源|程式|Dev|GitHub/i.test(name)) return 'dev';
+    return 'other';
+  }
 
-    // Collect article category sections (each h2 followed by at least one h3 before the next h2)
+  function normalizeCatKey(value) {
+    return (value || '').replace(/\s+/g, '').replace(/臺/g, '台');
+  }
+
+  /** Theme toggle, large-font toggle, and reading progress bar */
+  function setupHeaderControls() {
+    var root = document.documentElement;
+    var themeBtn = document.getElementById('btn-theme-toggle');
+    var fontBtn = document.getElementById('btn-font-toggle');
+    var progressBar = document.getElementById('reading-progress');
+
+    function effectiveTheme() {
+      var explicit = root.getAttribute('data-theme');
+      if (explicit === 'dark' || explicit === 'light') return explicit;
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+      return 'light';
+    }
+
+    function syncThemeBtn() {
+      if (!themeBtn) return;
+      var dark = effectiveTheme() === 'dark';
+      var icon = themeBtn.querySelector('.theme-icon');
+      if (icon) icon.textContent = dark ? '☀️' : '🌙';
+      themeBtn.setAttribute('aria-label', dark ? '切換為淺色模式' : '切換為深色模式');
+      themeBtn.setAttribute('title', dark ? '切換為淺色模式' : '切換為深色模式');
+    }
+
+    if (themeBtn) {
+      syncThemeBtn();
+      themeBtn.addEventListener('click', function () {
+        var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('horizon-theme', next); } catch (e) { /* noop */ }
+        syncThemeBtn();
+      });
+    }
+
+    function syncFontBtn() {
+      if (!fontBtn) return;
+      var large = root.getAttribute('data-font') === 'large';
+      var label = fontBtn.querySelector('.btn-label');
+      if (label) label.textContent = large ? 'A 標準字' : 'A+ 大字';
+      fontBtn.classList.toggle('active', large);
+      fontBtn.setAttribute('aria-pressed', large ? 'true' : 'false');
+    }
+
+    if (fontBtn) {
+      syncFontBtn();
+      fontBtn.addEventListener('click', function () {
+        var isLarge = root.getAttribute('data-font') === 'large';
+        if (isLarge) {
+          root.removeAttribute('data-font');
+          try { localStorage.setItem('horizon-font', 'normal'); } catch (e) { /* noop */ }
+        } else {
+          root.setAttribute('data-font', 'large');
+          try { localStorage.setItem('horizon-font', 'large'); } catch (e) { /* noop */ }
+        }
+        syncFontBtn();
+      });
+    }
+
+    if (progressBar && document.body.classList.contains('is-post')) {
+      var updateProgress = function () {
+        var doc = document.documentElement;
+        var scrollTop = window.scrollY || doc.scrollTop || 0;
+        var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        var pct = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
+        progressBar.style.width = pct.toFixed(1) + '%';
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress, { passive: true });
+      updateProgress();
+    }
+  }
+
+  /** Replace ⭐️ N/10 with a badge inside any element */
+  function replaceScoreInElement(el, small) {
+    var m = el.innerHTML.match(SCORE_RE);
+    if (!m) return null;
+    var score = parseFloat(m[1]);
+    var tier = scoreTier(score);
+    var cls = small ? 'score-badge score-badge-sm' : 'score-badge';
+    el.innerHTML = el.innerHTML.replace(
+      SCORE_RE,
+      '<span class="' + cls + '" data-tier="' + tier + '">' + m[1] + '</span>'
+    );
+    return { text: m[1], tier: tier };
+  }
+
+  function isAnchorHolder(el) {
+    if (!el) return null;
+    if (el.tagName === 'A' && el.id && !el.textContent.trim()) {
+      return el.id;
+    }
+    if (
+      el.tagName === 'P' &&
+      el.children.length === 1 &&
+      el.firstElementChild.tagName === 'A' &&
+      el.firstElementChild.id &&
+      !el.textContent.trim()
+    ) {
+      return el.firstElementChild.id;
+    }
+    return null;
+  }
+
+  function isSourceLine(p) {
+    if (!p || p.tagName !== 'P') return false;
+    return /^(rss|reddit|github|hackernews|hn|telegram|google_news|gdelt|twitter|openbb)\s*·/i.test(
+      p.textContent.trim()
+    );
+  }
+
+  function isTagLine(p) {
+    if (!p || p.tagName !== 'P') return false;
+    return /^(Tags|標籤|标签|الوسوم)\s*:/.test(p.textContent.trim());
+  }
+
+  function isInsightBlock(p) {
+    if (!p || p.tagName !== 'P') return false;
+    var first = p.firstElementChild;
+    if (!first || first.tagName !== 'STRONG') return false;
+    var lead = first.textContent.trim();
+    return /^「.+」/.test(lead);
+  }
+
+  /** Convert an array of raw markdown nodes for one article into a magazine card */
+  function buildArticleCard(h3, bodyNodes, anchorId, catName, catIcon, catTheme) {
+    var article = document.createElement('article');
+    article.className = 'news-card';
+    article.setAttribute('data-cat-theme', catTheme);
+    if (anchorId) article.id = anchorId;
+
+    // Extract score badge from h3
+    var scoreMatch = h3.innerHTML.match(SCORE_RE);
+    var scoreText = null;
+    var tier = 'good';
+    if (scoreMatch) {
+      scoreText = scoreMatch[1];
+      tier = scoreTier(parseFloat(scoreText));
+      h3.innerHTML = h3.innerHTML.replace(SCORE_RE, '').trim();
+    }
+
+    // Card meta row (category label + score badge)
+    var metaRow = document.createElement('div');
+    metaRow.className = 'card-meta-row';
+
+    var catLabel = document.createElement('span');
+    catLabel.className = 'card-cat-label';
+    catLabel.textContent = catIcon + ' ' + catName;
+    metaRow.appendChild(catLabel);
+
+    if (scoreText !== null) {
+      var badge = document.createElement('span');
+      badge.className = 'score-badge';
+      badge.setAttribute('data-tier', tier);
+      badge.textContent = '★ ' + scoreText + ' / 10';
+      metaRow.appendChild(badge);
+    }
+    article.appendChild(metaRow);
+
+    // Article title
+    h3.className = 'card-title';
+    var titleLink = h3.querySelector('a');
+    var originalHref = titleLink ? titleLink.getAttribute('href') : null;
+    if (titleLink) {
+      titleLink.setAttribute('target', '_blank');
+      titleLink.setAttribute('rel', 'noopener noreferrer');
+    }
+    article.appendChild(h3);
+
+    // Categorize body nodes
+    var insights = [];
+    var tagLine = null;
+    var references = [];
+    var rest = [];
+
+    bodyNodes.forEach(function (node) {
+      if (!node || node.tagName === 'HR') return;
+      if (isTagLine(node)) {
+        tagLine = node;
+      } else if (isInsightBlock(node)) {
+        insights.push(node);
+      } else if (node.tagName === 'DETAILS') {
+        node.classList.add('card-references');
+        references.push(node);
+      } else if (isSourceLine(node)) {
+        node.classList.add('source-line');
+        rest.push(node);
+      } else {
+        if (node.tagName === 'P') node.classList.add('card-summary');
+        rest.push(node);
+      }
+    });
+
+    rest.forEach(function (node) { article.appendChild(node); });
+
+    if (insights.length > 0) {
+      var insightBox = document.createElement('div');
+      insightBox.className = 'card-insights';
+      insights.forEach(function (node) { insightBox.appendChild(node); });
+      article.appendChild(insightBox);
+    }
+
+    references.forEach(function (node) { article.appendChild(node); });
+
+    // Card footer: tag chips + Read Original link
+    if (tagLine || originalHref) {
+      var footer = document.createElement('div');
+      footer.className = 'card-footer';
+
+      var tagsWrap = document.createElement('div');
+      tagsWrap.className = 'card-tags';
+      if (tagLine) {
+        var codes = tagLine.querySelectorAll('code');
+        if (codes.length > 0) {
+          codes.forEach(function (c) {
+            var chip = document.createElement('span');
+            chip.className = 'card-tag';
+            chip.textContent = c.textContent.trim();
+            tagsWrap.appendChild(chip);
+          });
+        } else {
+          tagsWrap.appendChild(tagLine);
+        }
+      }
+      footer.appendChild(tagsWrap);
+
+      if (originalHref) {
+        var readMore = document.createElement('a');
+        readMore.className = 'card-read-more';
+        readMore.href = originalHref;
+        readMore.target = '_blank';
+        readMore.rel = 'noopener noreferrer';
+        readMore.textContent = '閱讀原文 ↗';
+        footer.appendChild(readMore);
+      }
+
+      article.appendChild(footer);
+    }
+
+    return article;
+  }
+
+  /** Transform a daily briefing page into sticky category filter + collapsible TOC + magazine cards */
+  function setupBriefingPage() {
+    var main = document.querySelector('.main-content');
+    if (!main || document.querySelector('.home-page') || document.querySelector('.home-intro')) {
+      return;
+    }
+
     var children = Array.prototype.slice.call(main.children);
     var categories = [];
     var i = 0;
@@ -73,8 +300,9 @@
           categories.push({
             name: el.textContent.trim(),
             count: itemCount,
-            nodes: sectionNodes,
-            tocNodes: []
+            rawNodes: sectionNodes,
+            tocGroups: [],
+            sectionEl: null
           });
         }
         i = j;
@@ -83,14 +311,13 @@
       }
     }
 
-    if (categories.length === 0) return;
-
-    // Match TOC groups (<p><strong>Category Name</strong></p> + <ol>) appearing before the first section h2
-    var firstSectionH2 = categories[0].nodes[0];
-    function normalizeCatKey(value) {
-      return (value || '').replace(/\s+/g, '').replace(/臺/g, '台');
+    if (categories.length === 0) {
+      // Fallback for empty / non-standard pages
+      main.querySelectorAll('h2, h3, li').forEach(function (n) { replaceScoreInElement(n, false); });
+      return;
     }
 
+    var firstSectionH2 = categories[0].rawNodes[0];
     var catByName = {};
     var catByCompact = {};
     categories.forEach(function (c) {
@@ -98,36 +325,53 @@
       catByCompact[normalizeCatKey(c.name)] = c.name;
     });
 
-    var node = main.firstElementChild;
-    while (node && node !== firstSectionH2) {
-      if (node.tagName === 'P') {
-        var strong = node.querySelector('strong');
-        if (strong && node.textContent.trim() === strong.textContent.trim()) {
-          var matched = catByName[strong.textContent.trim()];
-          if (matched) {
-            matched.tocNodes.push(node);
-            if (node.nextElementSibling && node.nextElementSibling.tagName === 'OL') {
-              matched.tocNodes.push(node.nextElementSibling);
+    // Gather TOC groups and stray <hr> appearing before the first section H2
+    var preNodesToRemove = [];
+    var tocDrawerBody = document.createElement('div');
+    tocDrawerBody.className = 'toc-drawer-body';
+    var hasToc = false;
+
+    var cursor = main.firstElementChild;
+    while (cursor && cursor !== firstSectionH2) {
+      var nextCursor = cursor.nextElementSibling;
+      if (cursor.tagName === 'BLOCKQUOTE') {
+        cursor.classList.add('briefing-summary-banner');
+      } else if (cursor.tagName === 'HR') {
+        preNodesToRemove.push(cursor);
+      } else if (cursor.tagName === 'P') {
+        var strong = cursor.querySelector('strong');
+        if (strong && cursor.textContent.trim() === strong.textContent.trim()) {
+          var matchedCat = catByName[strong.textContent.trim()];
+          if (!matchedCat) {
+            var resolved = catByCompact[normalizeCatKey(strong.textContent.trim())];
+            if (resolved) matchedCat = catByName[resolved];
+          }
+          if (matchedCat) {
+            var tocGroup = document.createElement('div');
+            tocGroup.className = 'toc-group';
+            tocGroup.appendChild(cursor);
+            if (nextCursor && nextCursor.tagName === 'OL') {
+              var olNode = nextCursor;
+              nextCursor = olNode.nextElementSibling;
+              olNode.querySelectorAll('li').forEach(function (li) {
+                replaceScoreInElement(li, true);
+              });
+              tocGroup.appendChild(olNode);
             }
+            tocDrawerBody.appendChild(tocGroup);
+            matchedCat.tocGroups.push(tocGroup);
+            hasToc = true;
           }
         }
       }
-      node = node.nextElementSibling;
+      cursor = nextCursor;
     }
 
-    // Add a "Back to home" link at the very top of the post
-    var homeMeta = document.querySelector('meta[name="horizon-home-url"]');
-    var homeHref = (homeMeta && homeMeta.getAttribute('content')) || '/';
-    var topNav = document.createElement('div');
-    topNav.className = 'post-top-nav';
-    var backLink = document.createElement('a');
-    backLink.className = 'back-home-link';
-    backLink.href = homeHref;
-    backLink.textContent = '← 回到簡報目錄';
-    topNav.appendChild(backLink);
-    main.insertBefore(topNav, main.firstChild);
+    preNodesToRemove.forEach(function (hr) {
+      if (hr.parentNode) hr.parentNode.removeChild(hr);
+    });
 
-    // Build filter bar
+    // Build sticky category filter bar
     var totalCount = categories.reduce(function (sum, c) { return sum + c.count; }, 0);
     var bar = document.createElement('nav');
     bar.className = 'category-filter-bar';
@@ -150,13 +394,95 @@
       createPill(c.name, categoryIcon(c.name) + ' ' + c.name, c.count);
     });
 
-    // Place bar right after the summary blockquote (or at top of main content)
-    var introQuote = main.querySelector('blockquote');
-    if (introQuote && introQuote.parentNode === main) {
-      main.insertBefore(bar, introQuote.nextSibling);
-    } else {
-      main.insertBefore(bar, topNav.nextSibling);
+    var introQuote = main.querySelector('.briefing-summary-banner');
+    var anchorBefore = introQuote ? introQuote.nextSibling : firstSectionH2;
+    main.insertBefore(bar, anchorBefore);
+
+    // Insert collapsible TOC drawer right after filter bar
+    if (hasToc) {
+      var tocDrawer = document.createElement('details');
+      tocDrawer.className = 'toc-drawer';
+      var tocSummary = document.createElement('summary');
+      tocSummary.className = 'toc-drawer-summary';
+      tocSummary.textContent = '📑 本期快速目錄（共 ' + totalCount + ' 則）';
+      tocDrawer.appendChild(tocSummary);
+      tocDrawer.appendChild(tocDrawerBody);
+      main.insertBefore(tocDrawer, bar.nextSibling);
     }
+
+    // Cardify every category section
+    categories.forEach(function (c) {
+      var catIcon = categoryIcon(c.name);
+      var catTheme = categoryThemeKey(c.name);
+      var h2 = c.rawNodes[0];
+
+      var section = document.createElement('section');
+      section.className = 'cat-section';
+      section.setAttribute('data-cat-theme', catTheme);
+
+      var secHead = document.createElement('div');
+      secHead.className = 'cat-section-header';
+      secHead.innerHTML =
+        '<span class="cat-section-icon" aria-hidden="true">' + catIcon + '</span>' +
+        '<h2 class="cat-section-title"></h2>' +
+        '<span class="cat-section-count">' + c.count + ' 則</span>';
+      secHead.querySelector('.cat-section-title').textContent = c.name;
+      section.appendChild(secHead);
+
+      var grid = document.createElement('div');
+      grid.className = 'cat-cards-grid';
+
+      // Slice rawNodes[1..] into article cards
+      var bodySlice = c.rawNodes.slice(1);
+      var pendingAnchor = null;
+      var currentH3 = null;
+      var currentAnchor = null;
+      var currentNodes = [];
+
+      function flushArticle() {
+        if (!currentH3) return;
+        grid.appendChild(
+          buildArticleCard(currentH3, currentNodes, currentAnchor, c.name, catIcon, catTheme)
+        );
+        currentH3 = null;
+        currentAnchor = null;
+        currentNodes = [];
+      }
+
+      bodySlice.forEach(function (node) {
+        var anchorId = isAnchorHolder(node);
+        if (anchorId) {
+          flushArticle();
+          pendingAnchor = anchorId;
+          if (node.parentNode) node.parentNode.removeChild(node);
+          return;
+        }
+        if (node.tagName === 'H3') {
+          flushArticle();
+          currentH3 = node;
+          currentAnchor = pendingAnchor;
+          pendingAnchor = null;
+          return;
+        }
+        if (currentH3) {
+          currentNodes.push(node);
+        } else if (node.parentNode) {
+          node.parentNode.removeChild(node);
+        }
+      });
+      flushArticle();
+
+      section.appendChild(grid);
+      main.insertBefore(section, h2);
+      if (h2.parentNode) h2.parentNode.removeChild(h2);
+
+      // Clean up any leftover HR nodes still attached to main
+      bodySlice.forEach(function (node) {
+        if (node.parentNode === main) main.removeChild(node);
+      });
+
+      c.sectionEl = section;
+    });
 
     function resolveCat(raw) {
       if (!raw || raw === 'all') return 'all';
@@ -169,19 +495,15 @@
       var active = resolveCat(selected);
 
       pills.forEach(function (btn) {
-        if (btn.getAttribute('data-cat') === active) {
-          btn.classList.add('active');
-          btn.setAttribute('aria-pressed', 'true');
-        } else {
-          btn.classList.remove('active');
-          btn.setAttribute('aria-pressed', 'false');
-        }
+        var isActive = btn.getAttribute('data-cat') === active;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       });
 
       categories.forEach(function (c) {
         var visible = active === 'all' || c.name === active;
-        c.nodes.forEach(function (n) { n.classList.toggle('hz-hidden', !visible); });
-        c.tocNodes.forEach(function (n) { n.classList.toggle('hz-hidden', !visible); });
+        if (c.sectionEl) c.sectionEl.classList.toggle('hz-hidden', !visible);
+        c.tocGroups.forEach(function (g) { g.classList.toggle('hz-hidden', !visible); });
       });
 
       try { localStorage.setItem('horizon-cat', active); } catch (e) { /* noop */ }
@@ -202,7 +524,7 @@
       });
     });
 
-    // Determine initial selection: URL ?cat=... > saved localStorage > 'all'
+    // Initial selection: URL ?cat=... > saved localStorage > 'all'
     var initial = 'all';
     try {
       var params = new URLSearchParams(window.location.search);
@@ -242,20 +564,15 @@
 
     toggle.appendChild(btnEn);
     toggle.appendChild(btnZh);
-    document.body.insertBefore(toggle, document.body.firstChild);
+    document.body.appendChild(toggle);
 
     var saved = null;
     try { saved = localStorage.getItem('horizon-lang'); } catch (e) { /* noop */ }
     var currentLang = saved === 'en' ? 'en' : 'zh';
 
     function updateButtons(lang) {
-      if (lang === 'en') {
-        btnEn.classList.add('active');
-        btnZh.classList.remove('active');
-      } else {
-        btnZh.classList.add('active');
-        btnEn.classList.remove('active');
-      }
+      btnEn.classList.toggle('active', lang === 'en');
+      btnZh.classList.toggle('active', lang !== 'en');
     }
 
     function showSection(lang) {
@@ -291,9 +608,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    processScoreBadges();
-    markSemanticElements();
-    setupCategoryFilter();
+    setupHeaderControls();
+    setupBriefingPage();
     setupLanguageToggle();
   });
 })();
