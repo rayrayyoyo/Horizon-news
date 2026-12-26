@@ -186,6 +186,7 @@ hr {
   padding: 0 1.5rem;
 }
 
+[hidden],
 .hz-hidden,
 .lang-section.hidden {
   display: none !important;
@@ -405,6 +406,38 @@ hr {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+}
+
+.popover-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.popover-head-row .popover-head {
+  margin-bottom: 0;
+}
+
+.popover-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--hz-border);
+  background: var(--hz-bg);
+  color: var(--hz-text-muted);
+  font-size: 0.76rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popover-close-btn:hover {
+  border-color: var(--hz-accent);
+  color: var(--hz-accent);
 }
 
 .popover-head {
