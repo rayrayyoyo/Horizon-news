@@ -503,6 +503,13 @@
       if (!e.target.closest('.tool-menu-wrap')) closeAllPopovers();
     });
 
+    document.querySelectorAll('[data-close-popover]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeAllPopovers();
+      });
+    });
+
     document.querySelectorAll('[data-set-persona]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setPersona(btn.getAttribute('data-set-persona'), false);
