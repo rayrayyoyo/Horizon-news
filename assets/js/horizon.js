@@ -40,8 +40,7 @@
   }
 
   function categoryIcon(name) {
-    if (/政治|兩岸|外交|國會|立院|Politics/i.test(name)) return '🏛️';
-    if (/台灣|臺灣|國際|焦點|Taiwan|World/i.test(name)) return '🌏';
+    if (/台灣|國際|焦點|Taiwan|World/i.test(name)) return '🌏';
     if (/AI|科技|Tech/i.test(name)) return '🤖';
     if (/財經|投資|金融|Finance/i.test(name)) return '📈';
     if (/開發|開源|程式|Dev|GitHub/i.test(name)) return '💻';
@@ -87,15 +86,11 @@
 
     // Match TOC groups (<p><strong>Category Name</strong></p> + <ol>) appearing before the first section h2
     var firstSectionH2 = categories[0].nodes[0];
-    function normalizeCatKey(value) {
-      return (value || '').replace(/\s+/g, '').replace(/臺/g, '台');
-    }
-
     var catByName = {};
     var catByCompact = {};
     categories.forEach(function (c) {
       catByName[c.name] = c;
-      catByCompact[normalizeCatKey(c.name)] = c.name;
+      catByCompact[c.name.replace(/\s+/g, '')] = c.name;
     });
 
     var node = main.firstElementChild;
@@ -161,7 +156,7 @@
     function resolveCat(raw) {
       if (!raw || raw === 'all') return 'all';
       if (catByName[raw]) return raw;
-      var compact = normalizeCatKey(raw);
+      var compact = raw.replace(/\s+/g, '');
       return catByCompact[compact] || 'all';
     }
 
@@ -211,7 +206,7 @@
         initial = fromUrl;
       } else {
         var saved = localStorage.getItem('horizon-cat');
-        if (saved && (saved === 'all' || resolveCat(saved) !== 'all')) {
+        if (saved && (saved === 'all' || catByName[saved])) {
           initial = saved;
         }
       }
