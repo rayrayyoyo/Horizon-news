@@ -1,6 +1,6 @@
 theme: jekyll-theme-cayman
 title: 每日新聞簡報
-description: AI 每日精選｜台灣與國際焦點・AI 科技・財經投資・開源動態
+description: AI 每日精選｜台灣與國際・政治兩岸・AI 科技・財經投資・開源動態
 baseurl: "/Horizon-news" # 若你更改了 GitHub 倉庫名稱，請將這裡改成 "/新名稱"
 url: "https://rayrayyoyo.github.io"
 
