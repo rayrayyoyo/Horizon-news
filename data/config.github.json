@@ -1,0 +1,189 @@
+{
+  "ai": {
+    "models": [
+      {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "api_key_env": "GOOGLE_API_KEY"
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "api_key_env": "GOOGLE_API_KEY"
+      }
+    ],
+    "temperature": 0.3,
+    "max_tokens": 8192,
+    "throttle_sec": 4,
+    "languages": [
+      "zh-TW"
+    ],
+    "analysis_concurrency": 1,
+    "enrichment_concurrency": 1
+  },
+  "processing": {
+    "profiles_dir": "profiles",
+    "default_profile": "tw-world-news",
+    "profile_settings": {
+      "tw-world-news": {
+        "threshold": 6.5,
+        "topic_dedup": true
+      },
+      "tech-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      },
+      "finance-news": {
+        "threshold": 6.5,
+        "topic_dedup": true
+      },
+      "dev-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      }
+    }
+  },
+  "sources": {
+    "github": [
+      {
+        "type": "trending",
+        "since": "daily",
+        "enabled": true,
+        "category": "dev",
+        "profile": "dev-news"
+      }
+    ],
+    "hackernews": {
+      "enabled": true,
+      "fetch_top_stories": 15,
+      "min_score": 150,
+      "category": "dev",
+      "profile": "dev-news"
+    },
+    "rss": [
+      {
+        "name": "Google 新聞台灣焦點",
+        "url": "https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+        "enabled": true,
+        "category": "tw-world",
+        "profile": "tw-world-news"
+      },
+      {
+        "name": "中央社 國際焦點",
+        "url": "https://feeds.feedburner.com/rsscna/intworld",
+        "enabled": true,
+        "category": "tw-world",
+        "profile": "tw-world-news"
+      },
+      {
+        "name": "中央社 生活健康",
+        "url": "https://feeds.feedburner.com/rsscna/lifehealth",
+        "enabled": true,
+        "category": "tw-world",
+        "profile": "tw-world-news"
+      },
+      {
+        "name": "BBC 中文",
+        "url": "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml",
+        "enabled": true,
+        "category": "tw-world",
+        "profile": "tw-world-news"
+      },
+      {
+        "name": "科技新報 TechNews",
+        "url": "https://technews.tw/feed/",
+        "enabled": true,
+        "category": "ai-tech",
+        "profile": "tech-news"
+      },
+      {
+        "name": "iThome",
+        "url": "https://www.ithome.com.tw/rss",
+        "enabled": true,
+        "category": "ai-tech",
+        "profile": "tech-news"
+      },
+      {
+        "name": "中央社 科技新聞",
+        "url": "https://feeds.feedburner.com/rsscna/technology",
+        "enabled": true,
+        "category": "ai-tech",
+        "profile": "tech-news"
+      },
+      {
+        "name": "Simon Willison AI Blog",
+        "url": "https://simonwillison.net/atom/everything/",
+        "enabled": true,
+        "category": "ai-tech",
+        "profile": "tech-news"
+      },
+      {
+        "name": "中央社 產經證券",
+        "url": "https://feeds.feedburner.com/rsscna/finance",
+        "enabled": true,
+        "category": "finance",
+        "profile": "finance-news"
+      },
+      {
+        "name": "自由財經",
+        "url": "https://news.ltn.com.tw/rss/business.xml",
+        "enabled": true,
+        "category": "finance",
+        "profile": "finance-news"
+      },
+      {
+        "name": "CNBC Finance",
+        "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+        "enabled": true,
+        "category": "finance",
+        "profile": "finance-news",
+        "content_extractor": "trafilatura"
+      }
+    ],
+    "reddit": {
+      "enabled": false,
+      "subreddits": [],
+      "users": [],
+      "fetch_comments": 0
+    },
+    "telegram": {
+      "enabled": false,
+      "channels": []
+    }
+  },
+  "collection": {
+    "time_window_hours": 24
+  },
+  "digest": {
+    "max_items": 20,
+    "profile_order": [
+      "tw-world-news",
+      "tech-news",
+      "finance-news",
+      "dev-news"
+    ],
+    "category_groups": {
+      "tw-world": {
+        "limit": 6,
+        "categories": ["tw-world"]
+      },
+      "ai-tech": {
+        "limit": 5,
+        "categories": ["ai-tech"]
+      },
+      "finance": {
+        "limit": 5,
+        "categories": ["finance"]
+      },
+      "dev": {
+        "limit": 4,
+        "categories": ["dev"]
+      }
+    },
+    "default_group": "other",
+    "default_group_limit": 3
+  },
+  "webhook": {
+    "enabled": false
+  }
+}
