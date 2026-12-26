@@ -92,12 +92,24 @@
     }
 
     if (progressBar && document.body.classList.contains('is-post')) {
+      var backToTop = document.createElement('button');
+      backToTop.type = 'button';
+      backToTop.className = 'back-to-top';
+      backToTop.setAttribute('aria-label', '回到頂端');
+      backToTop.setAttribute('title', '回到頂端');
+      backToTop.textContent = '↑';
+      backToTop.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.body.appendChild(backToTop);
+
       var updateProgress = function () {
         var doc = document.documentElement;
         var scrollTop = window.scrollY || doc.scrollTop || 0;
         var maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
         var pct = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
         progressBar.style.width = pct.toFixed(1) + '%';
+        backToTop.classList.toggle('visible', scrollTop > 420);
       };
       window.addEventListener('scroll', updateProgress, { passive: true });
       window.addEventListener('resize', updateProgress, { passive: true });
@@ -156,10 +168,20 @@
     return /^「.+」/.test(lead);
   }
 
+  function polishSourceLine(p) {
+    p.classList.add('source-line');
+    p.innerHTML = p.innerHTML
+      .replace(/^\s*rss\s*·\s*/i, '🗞️ ')
+      .replace(/^\s*github\s*·\s*/i, '🐙 GitHub · ')
+      .replace(/^\s*hackernews\s*·\s*/i, '🔥 Hacker News · ')
+      .replace(/^\s*hn\s*·\s*/i, '🔥 Hacker News · ')
+      .replace(/^\s*google_news\s*·\s*/i, '🗞️ ');
+  }
+
   /** Convert an array of raw markdown nodes for one article into a magazine card */
-  function buildArticleCard(h3, bodyNodes, anchorId, catName, catIcon, catTheme) {
+  function buildArticleCard(h3, bodyNodes, anchorId, catName, catIcon, catTheme, isLead) {
     var article = document.createElement('article');
-    article.className = 'news-card';
+    article.className = isLead ? 'news-card is-lead' : 'news-card';
     article.setAttribute('data-cat-theme', catTheme);
     if (anchorId) article.id = anchorId;
 
@@ -180,6 +202,12 @@
     var catLabel = document.createElement('span');
     catLabel.className = 'card-cat-label';
     catLabel.textContent = catIcon + ' ' + catName;
+    if (isLead) {
+      var leadBadge = document.createElement('span');
+      leadBadge.className = 'lead-pill';
+      leadBadge.textContent = '今日頭條';
+      catLabel.appendChild(leadBadge);
+    }
     metaRow.appendChild(catLabel);
 
     if (scoreText !== null) {
@@ -217,7 +245,7 @@
         node.classList.add('card-references');
         references.push(node);
       } else if (isSourceLine(node)) {
-        node.classList.add('source-line');
+        polishSourceLine(node);
         rest.push(node);
       } else {
         if (node.tagName === 'P') node.classList.add('card-summary');
@@ -411,7 +439,8 @@
     }
 
     // Cardify every category section
-    categories.forEach(function (c) {
+    var leadAssigned = false;
+    categories.forEach(function (c, catIndex) {
       var catIcon = categoryIcon(c.name);
       var catTheme = categoryThemeKey(c.name);
       var h2 = c.rawNodes[0];
@@ -441,8 +470,10 @@
 
       function flushArticle() {
         if (!currentH3) return;
+        var isLead = !leadAssigned && catIndex === 0;
+        if (isLead) leadAssigned = true;
         grid.appendChild(
-          buildArticleCard(currentH3, currentNodes, currentAnchor, c.name, catIcon, catTheme)
+          buildArticleCard(currentH3, currentNodes, currentAnchor, c.name, catIcon, catTheme, isLead)
         );
         currentH3 = null;
         currentAnchor = null;
