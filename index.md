@@ -20,6 +20,7 @@ title: 每日新聞簡報
   <div class="home-cat-shortcuts">
     <a class="cat-pill active" href="{{ latest_post.url | relative_url }}?cat=all">📰 全部焦點</a>
     <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E5%8F%B0%E7%81%A3%E8%88%87%E5%9C%8B%E9%9A%9B%E7%84%A6%E9%BB%9E">🌏 台灣與國際焦點</a>
+    <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E5%8F%B0%E7%81%A3%E6%94%BF%E6%B2%BB%E8%88%87%E5%85%A9%E5%B2%B8%E5%A4%96%E4%BA%A4">🏛️ 台灣政治與兩岸外交</a>
     <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=AI%20%E8%88%87%E7%A7%91%E6%8A%80%E6%96%B0%E7%9F%A5">🤖 AI 與科技新知</a>
     <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E8%B2%A1%E7%B6%93%E8%88%87%E6%8A%95%E8%B3%87%E5%B8%82%E5%A0%B4">📈 財經與投資市場</a>
     <a class="cat-pill" href="{{ latest_post.url | relative_url }}?cat=%E9%96%8B%E7%99%BC%E8%80%85%E8%88%87%E9%96%8B%E6%BA%90%E5%8B%95%E6%85%8B">💻 開發者與開源動態</a>
