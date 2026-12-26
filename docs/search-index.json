@@ -1,0 +1,13 @@
+---
+layout: null
+---
+{% assign tw_posts = site.posts | where: "lang", "zh-TW" %}{% if tw_posts.size == 0 %}{% assign tw_posts = site.posts %}{% endif %}{% assign total_issues = tw_posts.size %}[
+{% for post in tw_posts limit:20 %}{% assign issue_num = total_issues | minus: forloop.index0 %}{
+  "issue": {{ issue_num }},
+  "date": {{ post.date | date: "%Y-%m-%d" | jsonify }},
+  "title": {{ post.title | jsonify }},
+  "url": {{ post.url | relative_url | jsonify }},
+  "html": {{ post.content | jsonify }}
+}{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]
