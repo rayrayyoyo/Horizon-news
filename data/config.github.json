@@ -29,6 +29,10 @@
         "threshold": 6.5,
         "topic_dedup": true
       },
+      "politics-news": {
+        "threshold": 6.5,
+        "topic_dedup": true
+      },
       "tech-news": {
         "threshold": 7.0,
         "topic_dedup": true
@@ -88,6 +92,34 @@
         "enabled": true,
         "category": "tw-world",
         "profile": "tw-world-news"
+      },
+      {
+        "name": "中央社 國內政治",
+        "url": "https://feeds.feedburner.com/rsscna/politics",
+        "enabled": true,
+        "category": "politics",
+        "profile": "politics-news"
+      },
+      {
+        "name": "中央社 兩岸新聞",
+        "url": "https://feeds.feedburner.com/rsscna/mainland",
+        "enabled": true,
+        "category": "politics",
+        "profile": "politics-news"
+      },
+      {
+        "name": "自由時報 政治新聞",
+        "url": "https://news.ltn.com.tw/rss/politics.xml",
+        "enabled": true,
+        "category": "politics",
+        "profile": "politics-news"
+      },
+      {
+        "name": "Yahoo 奇摩新聞 政治",
+        "url": "https://tw.news.yahoo.com/rss/politics",
+        "enabled": true,
+        "category": "politics",
+        "profile": "politics-news"
       },
       {
         "name": "科技新報 TechNews",
@@ -155,9 +187,10 @@
     "time_window_hours": 24
   },
   "digest": {
-    "max_items": 20,
+    "max_items": 24,
     "profile_order": [
       "tw-world-news",
+      "politics-news",
       "tech-news",
       "finance-news",
       "dev-news"
@@ -166,6 +199,10 @@
       "tw-world": {
         "limit": 6,
         "categories": ["tw-world"]
+      },
+      "politics": {
+        "limit": 4,
+        "categories": ["politics"]
       },
       "ai-tech": {
         "limit": 5,
