@@ -1899,25 +1899,31 @@ hr {
 }
 
 /* ==========================================================================
-   Family Interactive Footer Column: Dinner Talk & 30s Current Events Quiz
+   Family Dinner Table Talk Footer Column
    ========================================================================== */
 .family-corner {
   margin-top: 3.25rem;
   padding-top: 2rem;
   border-top: 3px double var(--hz-border-strong);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
 }
 
 .corner-card {
   background: var(--hz-surface);
   border: 1px solid var(--hz-border);
   border-radius: var(--hz-radius-lg);
-  padding: 1.5rem 1.6rem;
+  padding: 1.55rem 1.7rem;
   box-shadow: var(--hz-shadow);
   display: flex;
   flex-direction: column;
+}
+
+.corner-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 1.15rem;
 }
 
 .corner-kicker {
@@ -1927,118 +1933,56 @@ hr {
   color: var(--hz-accent);
   font-weight: 700;
   margin-bottom: 0.3rem;
+  display: block;
 }
 
 .corner-title {
   font-family: var(--hz-font-serif);
   font-size: 1.24rem;
   font-weight: 900;
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.35rem;
   color: var(--hz-text);
 }
 
 .corner-sub {
   font-size: 0.84rem;
   color: var(--hz-text-muted);
-  margin: 0 0 1.1rem;
+  margin: 0;
 }
 
 .dinner-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  margin-bottom: 1.15rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+:root[data-font="xl"] .dinner-list {
+  grid-template-columns: 1fr;
 }
 
 .dinner-item {
-  padding: 0.85rem 1rem;
+  padding: 0.95rem 1.05rem;
   border-radius: var(--hz-radius);
   background: var(--hz-bg);
   border: 1px solid var(--hz-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
 }
 
 .dinner-prompt {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.92rem;
   color: var(--hz-text);
-  margin: 0 0 0.35rem;
-  line-height: 1.45;
+  margin: 0;
+  line-height: 1.55;
 }
 
 .dinner-ref {
   font-size: 0.78rem;
   color: var(--hz-text-muted);
   margin: 0;
-}
-
-.quiz-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.quiz-q {
-  padding: 0.9rem 1rem;
-  border-radius: var(--hz-radius);
-  background: var(--hz-bg);
-  border: 1px solid var(--hz-border);
-}
-
-.quiz-q-text {
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin: 0 0 0.65rem;
-  color: var(--hz-text);
-  line-height: 1.45;
-}
-
-.quiz-opts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
-}
-
-.quiz-opt {
-  padding: 0.48rem 0.65rem;
-  border-radius: 4px;
-  border: 1px solid var(--hz-border);
-  background: var(--hz-surface);
-  color: var(--hz-text);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.quiz-opt:hover:not(:disabled) {
-  border-color: var(--hz-accent);
-}
-
-.quiz-opt.is-correct {
-  background: rgba(30, 77, 59, 0.14);
-  border-color: var(--hz-accent-2);
-  color: var(--hz-accent-2);
-}
-
-.quiz-opt.is-wrong {
-  background: var(--hz-accent-soft);
-  border-color: var(--hz-accent);
-  color: var(--hz-accent-text);
-}
-
-.quiz-result-bar {
-  margin-top: auto;
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--hz-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  font-size: 0.86rem;
-  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -2541,10 +2485,8 @@ body.has-player .back-to-top {
   .archive-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lead-spread-grid {
-    grid-template-columns: 1fr;
-  }
-  .family-corner {
+  .lead-spread-grid,
+  .dinner-list {
     grid-template-columns: 1fr;
   }
 }
@@ -2584,8 +2526,7 @@ body.has-player .back-to-top {
   .fp-sections-grid,
   .archive-grid,
   .cat-cards-grid,
-  .toc-drawer-body,
-  .quiz-opts {
+  .toc-drawer-body {
     grid-template-columns: 1fr;
   }
 

@@ -2294,13 +2294,13 @@
     } catch (e) {}
     applyFilter(initCat, false);
 
-    // Append Family Interactive Corner (Dinner Table Talk + 3-Question Quiz)
+    // Append Family Dinner Table Talk Corner
     if (allArticleRecords.length >= 3) {
-      renderFamilyCorner(main, allArticleRecords, categories, postDate);
+      renderFamilyCorner(main, allArticleRecords, postDate);
     }
   }
 
-  function renderFamilyCorner(main, records, categories, postDate) {
+  function renderFamilyCorner(main, records, postDate) {
     // Pick up to 3 family-friendly conversation topics (prioritize non-dev, high-score, livelihood/policy/finance)
     var ranked = records.slice().sort(function (a, b) {
       var wa = (a.score || 7) + (a.catTheme === 'dev' ? -2 : 0) + (a.lifeBadges.length * 0.4);
@@ -2317,15 +2317,19 @@
 
     var corner = document.createElement('section');
     corner.className = 'family-corner';
-    corner.setAttribute('aria-label', '今晚家庭互動專欄');
+    corner.setAttribute('aria-label', '今晚家庭餐桌話題');
 
-    // Card 1: Dinner Table Talk
     var dinnerCard = document.createElement('div');
     dinnerCard.className = 'corner-card';
     dinnerCard.innerHTML =
-      '<span class="corner-kicker">DINNER TABLE TALK · 零額度自動策展</span>' +
-      '<h2 class="corner-title">🍽️ 今晚晚餐聊什麼？</h2>' +
-      '<p class="corner-sub">從今日最貼近生活的焦點中挑出 3 個餐桌破冰話題，飯桌上一起交流看法。</p>' +
+      '<div class="corner-head-row">' +
+        '<div>' +
+          '<span class="corner-kicker">DINNER TABLE TALK · 零額度自動策展</span>' +
+          '<h2 class="corner-title">🍽️ 今晚晚餐聊什麼？</h2>' +
+          '<p class="corner-sub">從今日最貼近生活的焦點中挑出 3 個餐桌破冰話題，飯桌上一起交流看法。</p>' +
+        '</div>' +
+        '<button type="button" id="btn-copy-dinner" class="editorial-btn">💬 複製今晚話題貼到家族群組</button>' +
+      '</div>' +
       '<div class="dinner-list">' +
         dinnerPicks.map(function (r, idx) {
           return (
@@ -2335,28 +2339,9 @@
             '</div>'
           );
         }).join('') +
-      '</div>' +
-      '<button type="button" id="btn-copy-dinner" class="editorial-btn" style="margin-top:auto;">💬 複製今晚話題貼到家族群組</button>';
-
-    // Card 2: 30s 3-Question Current Events Quiz
-    var quizCard = document.createElement('div');
-    quizCard.className = 'corner-card';
-    var questions = buildDailyQuiz(records, categories);
-    var score = 0;
-    var answered = 0;
-
-    quizCard.innerHTML =
-      '<span class="corner-kicker">30-SECOND QUIZ · 今日時事隨堂考</span>' +
-      '<h2 class="corner-title">🎯 考考你今天看得多仔細</h2>' +
-      '<p class="corner-sub">共 ' + questions.length + ' 題，快速複習今天的關鍵數字與重點新聞！</p>' +
-      '<div class="quiz-list" id="hz-quiz-list"></div>' +
-      '<div class="quiz-result-bar" id="hz-quiz-result">' +
-        '<span id="hz-quiz-score">作答進度：0 / ' + questions.length + '</span>' +
-        '<button type="button" id="btn-copy-quiz" class="editorial-btn" hidden>🏆 複製戰績考考家人</button>' +
       '</div>';
 
     corner.appendChild(dinnerCard);
-    corner.appendChild(quizCard);
     main.appendChild(corner);
 
     var copyDinnerBtn = dinnerCard.querySelector('#btn-copy-dinner');
@@ -2370,130 +2355,6 @@
         copyText(lines.join('\n'), '已複製今晚晚餐話題，快丟進家族群組吧！');
       });
     }
-
-    var quizListEl = quizCard.querySelector('#hz-quiz-list');
-    var quizScoreEl = quizCard.querySelector('#hz-quiz-score');
-    var copyQuizBtn = quizCard.querySelector('#btn-copy-quiz');
-
-    questions.forEach(function (q, qIdx) {
-      var qBox = document.createElement('div');
-      qBox.className = 'quiz-q';
-      qBox.innerHTML = '<p class="quiz-q-text">Q' + (qIdx + 1) + '. ' + escapeHtml(q.prompt) + '</p><div class="quiz-opts"></div>';
-      var optsWrap = qBox.querySelector('.quiz-opts');
-      q.options.forEach(function (opt) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'quiz-opt';
-        b.textContent = opt;
-        b.addEventListener('click', function () {
-          if (qBox.getAttribute('data-done')) return;
-          qBox.setAttribute('data-done', '1');
-          answered += 1;
-          var correct = opt === q.answer;
-          if (correct) {
-            score += 1;
-            b.classList.add('is-correct');
-          } else {
-            b.classList.add('is-wrong');
-            optsWrap.querySelectorAll('.quiz-opt').forEach(function (other) {
-              if (other.textContent === q.answer) other.classList.add('is-correct');
-            });
-          }
-          optsWrap.querySelectorAll('.quiz-opt').forEach(function (other) { other.disabled = true; });
-          if (answered === questions.length) {
-            var medal = score === questions.length ? '🏆 滿分時事通！' : (score >= 2 ? '👏 很關注時事喔！' : '☕ 喝杯茶再複習一下！');
-            quizScoreEl.textContent = '得分 ' + score + ' / ' + questions.length + ' · ' + medal;
-            if (copyQuizBtn) copyQuizBtn.hidden = false;
-          } else {
-            quizScoreEl.textContent = '作答進度：' + answered + ' / ' + questions.length;
-          }
-        });
-        optsWrap.appendChild(b);
-      });
-      quizListEl.appendChild(qBox);
-    });
-
-    if (copyQuizBtn) {
-      copyQuizBtn.addEventListener('click', function () {
-        var msg = '🎯 我在今天的【Horizon 每日新聞隨堂考】拿到 ' + score + '/' + questions.length + ' 分！換你來挑戰看看 👉 ' + window.location.href.split('#')[0];
-        copyText(msg, '已複製戰績，快去考考家人！');
-      });
-    }
-  }
-
-  function buildDailyQuiz(records, categories) {
-    var qs = [];
-    // Question 1: Category match for top story
-    var top = records[0];
-    if (top && categories.length >= 2) {
-      var catOpts = [top.category];
-      categories.forEach(function (c) {
-        if (catOpts.indexOf(c.name) === -1 && catOpts.length < 4) catOpts.push(c.name);
-      });
-      qs.push({
-        prompt: '今日頭條「' + top.title.slice(0, 22) + (top.title.length > 22 ? '…' : '') + '」屬於哪一個新聞版面？',
-        options: shuffleDeterministic(catOpts, top.title),
-        answer: top.category
-      });
-    }
-
-    // Question 2: Pull-stat number question from any item that has a pullStat
-    var statRec = records.find(function (r) { return r.pullStat && r.pullStat.value; });
-    if (statRec) {
-      var ans = statRec.pullStat.value;
-      var distractors = makeNumericDistractors(ans);
-      qs.push({
-        prompt: '關於「' + statRec.title.slice(0, 22) + (statRec.title.length > 22 ? '…' : '') + '」，報導中提到的關鍵數字是哪一個？',
-        options: shuffleDeterministic([ans].concat(distractors).slice(0, 4), ans),
-        answer: ans
-      });
-    }
-
-    // Question 3: Source media recognition for a mid story
-    var srcRec = records.find(function (r, idx) { return idx > 0 && r.source && r.source.indexOf('·') !== -1; });
-    if (srcRec) {
-      var mediaName = srcRec.source.split('·')[0].replace(/[^\u4e00-\u9fffA-Za-z0-9\s]/g, '').trim();
-      if (mediaName && mediaName.length >= 2) {
-        var pool = ['中央社', '科技新報 TechNews', '自由財經', 'Google 新聞臺灣焦點', 'BBC 中文', 'GitHub'];
-        var opts = [mediaName];
-        pool.forEach(function (p) {
-          if (opts.length < 4 && opts.indexOf(p) === -1 && p.indexOf(mediaName) === -1 && mediaName.indexOf(p) === -1) {
-            opts.push(p);
-          }
-        });
-        qs.push({
-          prompt: '「' + srcRec.title.slice(0, 22) + (srcRec.title.length > 22 ? '…' : '') + '」這則報導主要來自哪個來源？',
-          options: shuffleDeterministic(opts, mediaName),
-          answer: mediaName
-        });
-      }
-    }
-
-    return qs.slice(0, 3);
-  }
-
-  function makeNumericDistractors(val) {
-    var m = val.match(/^([+\-＋－]?)(\d+(?:\.\d+)?)(.*)$/);
-    if (!m) return ['約 10%', '約 50%', '超過 100'];
-    var sign = m[1] || '';
-    var num = parseFloat(m[2]);
-    var unit = m[3] || '';
-    var isFloat = m[2].indexOf('.') !== -1;
-    var factors = [0.5, 1.5, 2.2];
-    return factors.map(function (f) {
-      var n = Math.max(1, num * f);
-      return sign + (isFloat ? n.toFixed(1) : String(Math.round(n))) + unit;
-    }).filter(function (x, i, a) { return x !== val && a.indexOf(x) === i; });
-  }
-
-  function shuffleDeterministic(arr, seedStr) {
-    var copy = arr.slice();
-    var rand = makePrng(hashSeed(seedStr || 'quiz'));
-    for (var i = copy.length - 1; i > 0; i--) {
-      var j = Math.floor(rand() * (i + 1));
-      var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
-    }
-    return copy;
   }
 
   function escapeHtml(s) {
